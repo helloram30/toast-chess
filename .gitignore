@@ -1,0 +1,16 @@
+# Rust
+engine/target/
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Personal data: your games stay out of the repo
+*.sqlite
+*.sqlite-journal
+positions*.jsonl
+
+# Secrets
+.env

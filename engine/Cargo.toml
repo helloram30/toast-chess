@@ -1,0 +1,25 @@
+[package]
+name = "toast"
+version = "0.1.0"
+edition = "2021"
+description = "Toast: a UCI chess engine written from scratch in Rust"
+
+[lib]
+name = "toast"
+path = "src/lib.rs"
+
+[[bin]]
+name = "toast"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# Perft tests walk millions of nodes; run them optimized.
+[profile.test]
+opt-level = 3
