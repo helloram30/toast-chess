@@ -19,20 +19,24 @@ The baseline is deliberately simple so every improvement can be **measured**. Th
 - [ ] Incremental move picking instead of sorting the whole list
 
 ## Milestone 3: Lichess bot
-- [ ] Bot account and lichess-bot config (see README)
-- [ ] Run 24/7 on a small VPS or Raspberry Pi with a systemd service
-- [ ] Track the bot's rating over time and chart it in the README
+- [x] Setup guide ([LICHESS_BOT.md](LICHESS_BOT.md)), systemd unit, `gummy rating` tracker
+- [ ] Create the bot account and play the first rated games
+- [ ] Run 24/7 on a small VPS or Raspberry Pi
+- [ ] Chart the bot's rating over time in the README
 
 ## Milestone 4: Game import ✅
 - [x] Chess.com and Lichess importer, incremental and deduplicated
 - [ ] Clock times per move (Lichess `%clk` comments) for a "time pressure" feature
 
 ## Milestone 5: Play like me
-- [ ] Baseline: predict my move with a frequency table keyed by position (an opening-book model)
+- [x] Baseline: predict my move with a frequency table keyed by position (an opening-book model)
+- [x] Evaluation on a time-based split: coverage plus top-1/top-3 accuracy by game phase, and Toast agreement
+- [x] `toast-me` UCI engine: my moves when known, Toast otherwise, with a mate-in-one guard
+- [ ] Weight recent games more, since my repertoire changes over time
 - [ ] Pretrain a small policy network (board planes in, move probabilities out) on Lichess open-database games at my rating band
 - [ ] Fine-tune on `positions.jsonl` from my own games
-- [ ] Evaluation: top-1 and top-3 move-matching accuracy on a held-out set of my games, sorted by date so there's no leakage from the future
-- [ ] Export to ONNX and load it in Rust, then add a UCI option `Style = Me` where the engine samples from my policy, filtered by a shallow search to avoid one-move blunders I wouldn't make
+- [ ] Beat the baseline's overall top-1 with the network on the same `gummy evaluate` split
+- [ ] Plug the network into `toast-me` for positions the lookup table hasn't seen
 - [ ] Deploy as a second Lichess bot so friends can play my digital twin
 
 ## Evaluation

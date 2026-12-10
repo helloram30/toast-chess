@@ -11,6 +11,7 @@ __pycache__/
 *.sqlite
 *.sqlite-journal
 positions*.jsonl
+model.json
 
 # Secrets
 .env

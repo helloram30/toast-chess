@@ -1,4 +1,4 @@
-"""Command line: `gummy import`, `gummy stats`, `gummy export-positions`."""
+"""Command line: import, stats, export-positions, train, evaluate, rating."""
 
 from __future__ import annotations
 
@@ -7,6 +7,10 @@ import os
 import sys
 
 from . import DEFAULT_USERNAME, db, positions, sources
+from .evaluate import evaluate, format_report
+from .model import FrequencyModel
+from .rating import fetch_history, format_history
+from .uci_me import DEFAULT_ENGINE
 
 
 def cmd_import(args: argparse.Namespace) -> None:
@@ -46,6 +50,33 @@ def cmd_export(args: argparse.Namespace) -> None:
     print(f"Wrote {n} training examples to {args.out}")
 
 
+def cmd_train(args: argparse.Namespace) -> None:
+    conn = db.connect(args.db)
+    model = FrequencyModel().fit(positions.iter_examples(conn, min_ply=args.min_ply))
+    if not len(model):
+        sys.exit("No positions found. Run `gummy import` first.")
+    model.save(args.out)
+    print(f"Saved {args.out}: {len(model)} positions from {model.games} games")
+
+
+def cmd_evaluate(args: argparse.Namespace) -> None:
+    conn = db.connect(args.db)
+    examples = list(positions.iter_examples(conn, min_ply=args.min_ply))
+    if len({e["game_id"] for e in examples}) < 2:
+        sys.exit("Need at least 2 imported games to evaluate. Run `gummy import` first.")
+    engine = args.engine
+    if engine == "auto":
+        engine = str(DEFAULT_ENGINE) if DEFAULT_ENGINE.exists() else None
+    elif engine == "none":
+        engine = None
+    report = evaluate(examples, test_frac=args.test_frac, engine_path=engine, engine_sample=args.engine_sample)
+    print(format_report(report))
+
+
+def cmd_rating(args: argparse.Namespace) -> None:
+    print(format_history(args.user, fetch_history(args.user)))
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="gummy", description=__doc__)
     p.add_argument("--db", default="games.sqlite", help="SQLite file (default: games.sqlite)")
@@ -65,6 +96,22 @@ def main(argv: list[str] | None = None) -> None:
     ex.add_argument("--out", default="positions.jsonl")
     ex.add_argument("--min-ply", type=int, default=0, help="skip the first N plies (opening book moves)")
     ex.set_defaults(func=cmd_export)
+
+    tr = sub.add_parser("train", help="build the play-like-me model from your games")
+    tr.add_argument("--out", default="model.json")
+    tr.add_argument("--min-ply", type=int, default=0)
+    tr.set_defaults(func=cmd_train)
+
+    ev = sub.add_parser("evaluate", help="test the model on your newest games")
+    ev.add_argument("--test-frac", type=float, default=0.2, help="share of newest games held out (default 0.2)")
+    ev.add_argument("--min-ply", type=int, default=0)
+    ev.add_argument("--engine", default="auto", help="Toast binary for the agreement metric; 'none' to skip")
+    ev.add_argument("--engine-sample", type=int, default=200)
+    ev.set_defaults(func=cmd_evaluate)
+
+    ra = sub.add_parser("rating", help="rating history of a Lichess account (e.g. your bot)")
+    ra.add_argument("user")
+    ra.set_defaults(func=cmd_rating)
 
     args = p.parse_args(argv)
     args.func(args)

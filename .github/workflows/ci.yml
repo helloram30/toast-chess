@@ -27,13 +27,19 @@ jobs:
         run: cargo run --release -- bench 6
 
   ml:
-    name: Importer (Python)
+    name: Importer, model, toast-me (Python)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ml
     steps:
       - uses: actions/checkout@v4
+      # toast-me's end-to-end tests drive the real engine binary.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: cargo build --release --manifest-path ../engine/Cargo.toml
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

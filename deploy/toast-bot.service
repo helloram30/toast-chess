@@ -1,0 +1,22 @@
+# systemd unit for running lichess-bot with Toast 24/7 (Linux: Raspberry Pi, VPS).
+# Edit User and the paths, then see docs/LICHESS_BOT.md.
+# For the twin bot, copy this file as gummy-twin.service with its own lichess-bot folder.
+
+[Unit]
+Description=Toast chess engine on Lichess (lichess-bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/code/toast-bot
+ExecStart=/home/pi/code/toast-bot/venv/bin/python3 lichess-bot.py
+Restart=on-failure
+RestartSec=30
+# Keep the token out of config.yml if you prefer: put it in this file
+# (chmod 600) and read it in config, per lichess-bot's docs.
+# EnvironmentFile=/home/pi/code/toast-bot/.env
+
+[Install]
+WantedBy=multi-user.target

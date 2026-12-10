@@ -14,8 +14,10 @@ A chess engine written from scratch in Rust, plus a Python pipeline that learns 
 - ✅ Search: iterative deepening, alpha-beta, quiescence, transposition table, killer/history move ordering, check extensions
 - ✅ UCI protocol with a background search thread (`stop` and `isready` respond mid-search)
 - ✅ Incremental importer for Chess.com and Lichess, deduplicated by game ID
-- ⬜ Lichess bot running 24/7
-- ⬜ "Play like me" model
+- ✅ "Play like me" baseline model, evaluated on my newest games with a time-based split
+- ✅ `toast-me`: a UCI engine that plays my moves where it knows them and Toast's elsewhere
+- 🔧 Lichess bots: setup guide and service file ready ([docs/LICHESS_BOT.md](docs/LICHESS_BOT.md))
+- ⬜ Neural network that generalizes my style to new positions
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what's next.
 
@@ -47,6 +49,17 @@ gummy stats                     # results and most-played openings per site
 gummy export-positions --out positions.jsonl --min-ply 8
 ```
 
+### Play like me
+
+```bash
+gummy train                     # build ml/model.json from your games (run from ml/)
+gummy evaluate                  # how well it predicts your newest games
+toast-me                        # UCI engine: load this into a GUI to play your digital twin
+gummy rating SomeBotName        # rating history of any Lichess account
+```
+
+`gummy evaluate` trains on your older 80% of games and tests on the newest 20%. It reports *coverage* (how often you'd been in that exact position before), accuracy when the position is known, and how often plain Toast agrees with you.
+
 Usernames default to `gummybearsontoast`. Override them with `--chesscom NAME` or `--lichess NAME`. Setting `LICHESS_TOKEN` to a personal API token raises Lichess's rate limit.
 
 ### Self-play check
@@ -67,11 +80,10 @@ python tools/selfplay.py --games 10 --movetime 50
 
 **Importer.** Chess.com archives are monthly. Finished months never change, so each is downloaded once and recorded in a `sync_state` table. Lichess syncs with `since=<last game ms>`. Games are keyed by `<source>:<site id>`, so re-running is always safe. HTTP is injected, so the tests run offline against fixture PGNs.
 
-## Putting Toast on Lichess
+**Play-like-me baseline.** A lookup table from each position (FEN minus move counters, so transpositions merge) to the moves I played there and how often. It can't generalize to new positions, but it captures my repertoire exactly and sets the number a neural network has to beat. Evaluation splits by *time*, not randomly: training on games from after the test games would leak the future and inflate the score.
 
-Bots need a **separate, new Lichess account**. Upgrading to a bot account only works on an account that hasn't played any games, and it **can't be undone**, so don't use your main account.
+**toast-me.** A UCI proxy in front of Toast. On `go`, if I've played moves in this exact position (at least `MinCount` times), it samples one weighted by frequency (`Temperature` controls how adventurous it is). Otherwise it forwards the command to Toast and relays the output. A guard rejects any of my moves that allow mate in one, so it copies my style but not one-move blunders.
 
-1. Create the bot account, then create an API token for it with the bot scope.
-2. Clone [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) and follow its README to upgrade the account.
-3. In its `config.yml`, set `engine.dir` to `engine/target/release` and `engine.name` to `toast`, with protocol `uci`.
-4. Run it, and challenge your bot from your main account.
+## Putting the bots on Lichess
+
+See **[docs/LICHESS_BOT.md](docs/LICHESS_BOT.md)**. In short: create a separate new account for each bot (upgrading is permanent, so never your main account), run [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) pointing at `toast` or `toast-me`, and track the rating with `gummy rating`.
