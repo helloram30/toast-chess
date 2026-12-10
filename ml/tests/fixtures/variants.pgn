@@ -1,0 +1,36 @@
+[Event "Rated Crazyhouse game"]
+[Site "https://lichess.org/CzHouse1"]
+[White "gummybearsontoast"]
+[Black "zh_opponent"]
+[Result "*"]
+[UTCDate "2026.11.10"]
+[UTCTime "10:00:00"]
+[Variant "Crazyhouse"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 *
+
+[Event "Rated Chess960 game"]
+[Site "https://lichess.org/Ch960Gm1"]
+[White "gummybearsontoast"]
+[Black "c960_opponent"]
+[Result "*"]
+[UTCDate "2026.11.11"]
+[UTCTime "10:00:00"]
+[Variant "Chess960"]
+[FEN "bqnbrkrn/pppppppp/8/8/8/8/PPPPPPPP/BQNBRKRN w GEge - 0 1"]
+[SetUp "1"]
+
+1. e4 e5 2. Nb3 *
+
+[Event "Casual game"]
+[Site "https://lichess.org/FromPos1"]
+[White "gummybearsontoast"]
+[Black "endgame_friend"]
+[Result "*"]
+[UTCDate "2026.11.12"]
+[UTCTime "10:00:00"]
+[Variant "From Position"]
+[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"]
+[SetUp "1"]
+
+1. e4 Kd7 2. Kd2 *

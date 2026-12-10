@@ -115,6 +115,22 @@ def test_evaluate_learns_the_repertoire(repertoire_db):
     assert "tested on your 4 newest games" in format_report(report)
 
 
+def test_variant_games_are_excluded_from_training(tmp_path):
+    """Regression: a crazyhouse game's FEN has a pocket ('...RNBQKBNR[]') that
+    crashed `gummy train`. Variants are skipped; From Position games are kept."""
+    from pathlib import Path
+
+    conn = db.connect(tmp_path / "games.sqlite")
+    text = (Path(__file__).parent / "fixtures" / "variants.pgn").read_text()
+    assert db.insert_games(conn, db.parse_pgn_stream(text, "lichess", USER)) == 3
+
+    examples = list(positions.iter_examples(conn))
+    assert {e["game_id"] for e in examples} == {"lichess:FromPos1"}
+    assert [e["move"] for e in examples] == ["e2e4", "e1d2"]
+    model = FrequencyModel().fit(examples)  # must not raise
+    assert len(model) == 2
+
+
 class FakeResp:
     status_code = 200
 

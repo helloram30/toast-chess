@@ -16,6 +16,17 @@ from pathlib import Path
 import chess.pgn
 
 
+# Lichess writes "From Position" for normal-rules games from a custom start.
+STANDARD_VARIANTS = {"", "standard", "chess", "from position"}
+
+
+def is_standard_chess(game: chess.pgn.Game) -> bool:
+    """False for crazyhouse, Chess960, atomic, etc. Their positions and moves
+    aren't normal chess, so they'd corrupt a model of your standard play."""
+    variant = game.headers.get("Variant", "").strip().lower()
+    return variant in STANDARD_VARIANTS and type(game.board()) is chess.Board
+
+
 def iter_examples(conn: sqlite3.Connection, min_ply: int = 0) -> Iterator[dict]:
     rows = conn.execute(
         "SELECT id, source, played_at, white_elo, black_elo, time_control, result, user_color, pgn "
@@ -23,7 +34,7 @@ def iter_examples(conn: sqlite3.Connection, min_ply: int = 0) -> Iterator[dict]:
     )
     for row in rows:
         game = chess.pgn.read_game(io.StringIO(row["pgn"]))
-        if game is None:
+        if game is None or not is_standard_chess(game):
             continue
         user_is_white = row["user_color"] == "white"
         user_elo = row["white_elo"] if user_is_white else row["black_elo"]
